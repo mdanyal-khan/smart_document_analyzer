@@ -51,7 +51,7 @@ def render_sidebar() -> SidebarState:
         st.divider()
 
         st.markdown("## ⚙️ Generation Settings")
-        st.caption("🤖 Model: **Qwen2.5-7B-Instruct** (fixed)")
+        st.caption("🤖 Model: **Qwen2.5-7B-Instruct**")
         temperature = st.slider(
             "Temperature",
             min_value=0.0,
