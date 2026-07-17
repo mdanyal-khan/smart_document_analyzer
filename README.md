@@ -1,9 +1,11 @@
 # 📄 Smart Document Analyzer
 
 An interactive Streamlit app that uses **LangChain Expression Language (LCEL)**
-to analyze uploaded documents (PDF or TXT) with a Hugging Face model —
-generating a summary, key points, keywords, a title, sentiment analysis,
-and an auto-scored quiz, all in a single composed `Runnable` pipeline.
+to analyze uploaded documents (PDF or TXT) with **Groq's `llama-3.3-70b-versatile`**
+model — generating a summary, key points, keywords, a title, sentiment analysis,
+and an auto-scored quiz, all in a single composed `Runnable` pipeline. The UI is
+a Claude-inspired, chat-style layout with the document upload front and center
+on the main screen instead of buried in a sidebar.
 
 This project was built as a portfolio piece for a Generative AI internship,
 with an emphasis on demonstrating idiomatic, modern LCEL usage rather than
@@ -13,14 +15,17 @@ older `LLMChain`-style APIs.
 
 ## ✨ Features
 
+- **Claude-style main-screen upload**: the document drop zone lives front and
+  center in the main content area — not tucked away in the sidebar — with
+  results rendered as a chat-style conversation (your file → the analysis).
 - **Multi-format upload**: PDF and TXT support with robust text extraction.
 - **One-pass parallel analysis**: summary, key points, keywords, title,
   sentiment, and a 5-question quiz are generated concurrently via
-  `RunnableParallel`.
+  `RunnableParallel`, powered by Groq's LPU inference for fast responses.
 - **Interactive quiz**: multiple-choice questions with instant, self-scored
   feedback right in the UI.
-- **Live-configurable model**: switch models, temperature, max tokens, and
-  top-p from the sidebar without touching code.
+- **Configurable generation**: temperature, max tokens, and top-p are tucked
+  into a collapsible settings panel in the sidebar, out of the way by default.
 - **Document statistics**: word count, character count, and estimated
   reading time, computed with `RunnableAssign`.
 - **Graceful error handling**: invalid files, empty files, unsupported
@@ -43,8 +48,9 @@ project/
 ├── document_loader.py     # PDF / TXT text extraction + custom exceptions
 ├── utils.py               # Text stats, truncation, error formatting
 ├── components/
-│   ├── sidebar.py         # Sidebar UI (upload, model settings, controls)
-│   └── results.py         # Results UI (expanders, quiz, download button)
+│   ├── sidebar.py         # Slim settings rail (generation params, status, new analysis)
+│   ├── main.py            # Main-screen upload hero + drop zone
+│   └── results.py         # Results UI (tabs, quiz, download button)
 ├── requirements.txt
 ├── .env.example
 └── .gitignore
@@ -110,11 +116,11 @@ venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 4. Get a Hugging Face API token
+### 4. Get a Groq API key
 
-1. Create a free account at [huggingface.co](https://huggingface.co).
-2. Go to **Settings → Access Tokens**.
-3. Click **New token**, choose the **Read** role, and copy it.
+1. Create a free account at [console.groq.com](https://console.groq.com).
+2. Go to **API Keys**.
+3. Click **Create API Key** and copy it.
 
 ### 5. Configure environment variables
 
@@ -122,10 +128,10 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Then open `.env` and paste your token:
+Then open `.env` and paste your key:
 
 ```
-HF_TOKEN=hf_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 ### 6. Run the application

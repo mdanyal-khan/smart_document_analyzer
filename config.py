@@ -19,22 +19,22 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # ---------------------------------------------------------------------------
-# Hugging Face credentials
+# Groq credentials
 # ---------------------------------------------------------------------------
-HF_TOKEN: Final[str | None] = os.getenv("HF_TOKEN")
+GROQ_API_KEY: Final[str | None] = os.getenv("GROQ_API_KEY")
 
 # ---------------------------------------------------------------------------
 # Model configuration
 # ---------------------------------------------------------------------------
 # Single fixed model. No dropdown, no picking — this app only ever
-# talks to Qwen2.5-7B-Instruct.
-DEFAULT_MODEL: Final[str] = "Qwen/Qwen2.5-7B-Instruct"
+# talks to Llama 3.3 70B Versatile, served by Groq's LPU inference API.
+DEFAULT_MODEL: Final[str] = "llama-3.3-70b-versatile"
 
 # ---------------------------------------------------------------------------
-# Default generation parameters (overridable from the Streamlit sidebar)
+# Default generation parameters (overridable from the settings panel)
 # ---------------------------------------------------------------------------
 DEFAULT_TEMPERATURE: Final[float] = 0.3
-DEFAULT_MAX_NEW_TOKENS: Final[int] = 512
+DEFAULT_MAX_NEW_TOKENS: Final[int] = 1024
 DEFAULT_TOP_P: Final[float] = 0.9
 
 # ---------------------------------------------------------------------------

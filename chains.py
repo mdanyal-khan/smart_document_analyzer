@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from operator import itemgetter
 
+import groq
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import (
     Runnable,
@@ -38,9 +39,9 @@ from langchain_core.runnables import (
     RunnableParallel,
     RunnablePassthrough,
 )
-from langchain_huggingface import ChatHuggingFace, HuggingFaceEndpoint
+from langchain_groq import ChatGroq
 
-from config import GenerationConfig, HF_TOKEN
+from config import GROQ_API_KEY, GenerationConfig
 from parser import parse_keywords, parse_quiz_json, parse_sentiment
 from prompts import (
     keywords_prompt,
@@ -53,30 +54,45 @@ from prompts import (
 from utils import format_stats, truncate_for_llm
 
 
-def get_llm(gen_config: GenerationConfig) -> ChatHuggingFace:
-    """Build a chat-compatible Hugging Face LLM from a GenerationConfig.
+def get_llm(gen_config: GenerationConfig) -> ChatGroq:
+    """Build a ChatGroq LLM from a GenerationConfig.
 
-    Wrapping HuggingFaceEndpoint in ChatHuggingFace lets the same LLM
-    object accept both PromptTemplate (string) output and
-    ChatPromptTemplate (message list) output, which is why both prompt
-    styles can be demonstrated in this project without needing two
-    separate model objects.
+    ChatGroq is a native chat model, so it accepts both PromptTemplate
+    (string) output and ChatPromptTemplate (message list) output out of
+    the box — no extra wrapper class needed, unlike the old Hugging
+    Face Inference API setup.
     """
-    if not HF_TOKEN:
+    if not GROQ_API_KEY:
         raise EnvironmentError(
-            "HF_TOKEN is not set. Create a .env file (see .env.example) "
-            "with your Hugging Face API token before running the app."
+            "GROQ_API_KEY is not set. Create a .env file (see .env.example) "
+            "with your Groq API key before running the app. Get a free key "
+            "at https://console.groq.com/keys"
         )
 
-    endpoint = HuggingFaceEndpoint(
-        repo_id=gen_config.model,
-        huggingfacehub_api_token=HF_TOKEN,
+    llm = ChatGroq(
+        model=gen_config.model,
+        api_key=GROQ_API_KEY,
         temperature=gen_config.temperature,
-        max_new_tokens=gen_config.max_new_tokens,
-        top_p=gen_config.top_p,
-        task="text-generation",
+        max_tokens=gen_config.max_new_tokens,
+        model_kwargs={"top_p": gen_config.top_p},
     )
-    return ChatHuggingFace(llm=endpoint)
+
+    # The analysis pipeline fires 6 branches at once via RunnableParallel,
+    # which can easily burst past Groq's free-tier RPM/TPM limits on a
+    # single "Analyze" click. Rather than surfacing a 429 on the first
+    # transient hiccup, retry each branch independently with exponential
+    # backoff + jitter before giving up. Connection blips and momentary
+    # server overload get the same treatment.
+    return llm.with_retry(
+        retry_if_exception_type=(
+            groq.RateLimitError,
+            groq.APIConnectionError,
+            groq.APITimeoutError,
+            groq.InternalServerError,
+        ),
+        wait_exponential_jitter=True,
+        stop_after_attempt=5,
+    )
 
 
 def _make_text_chain(prompt, llm) -> Runnable:
