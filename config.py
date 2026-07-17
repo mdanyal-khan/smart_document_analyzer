@@ -13,15 +13,39 @@ import os
 from dataclasses import dataclass
 from typing import Final
 
+import streamlit as st
 from dotenv import load_dotenv
 
-# Load variables from .env into the process environment.
+# Load variables from .env into the process environment. This is a no-op
+# on Streamlit Cloud (there is no .env file there), which is why the
+# st.secrets fallback below exists.
 load_dotenv()
+
+
+def _get_groq_api_key() -> str | None:
+    """Resolve the Groq API key from either source Streamlit apps use.
+
+    - Local development: a .env file, read via python-dotenv above and
+      exposed through os.getenv.
+    - Streamlit Community Cloud: the app's "Secrets" panel, which
+      Streamlit exposes as st.secrets (backed by a managed
+      secrets.toml) rather than real environment variables — a plain
+      os.getenv() call never sees anything entered there.
+    """
+    key = os.getenv("GROQ_API_KEY")
+    if key:
+        return key
+
+    try:
+        return st.secrets["GROQ_API_KEY"]
+    except (KeyError, FileNotFoundError, st.errors.StreamlitAPIException):
+        return None
+
 
 # ---------------------------------------------------------------------------
 # Groq credentials
 # ---------------------------------------------------------------------------
-GROQ_API_KEY: Final[str | None] = os.getenv("GROQ_API_KEY")
+GROQ_API_KEY: Final[str | None] = _get_groq_api_key()
 
 # ---------------------------------------------------------------------------
 # Model configuration
